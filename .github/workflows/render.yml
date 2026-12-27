@@ -1,13 +1,40 @@
-name: Render preflight
+name: Render THE LAST EMBER
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  preflight:
+  render:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
-      - name: Verify storyboard and all required original assets
+      - name: Install CPU render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          python -m pip install numpy Pillow
+      - name: Preflight
         run: python src/qa.py
+      - name: Make original score and narration
+        run: python src/audio.py
+      - name: Render and mux
+        run: python src/render.py
+      - name: Inspect output
+        run: python src/report.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: last-ember-output
+          path: |
+            outputs/final_short.mp4
+            qa/report.md
+            assets/stills/contact_sheet.jpg
+          if-no-files-found: warn
+      - name: Publish release on manual run only
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create last-ember-${{ github.run_number }} outputs/final_short.mp4 qa/report.md assets/stills/contact_sheet.jpg --title 'THE LAST EMBER (simplified edit)' --notes 'Original stills, CPU Ken Burns edit, synthesized score and espeak-ng speech. Not a full VFX/depth/Kokoro implementation.' --target '${{ github.sha }}'

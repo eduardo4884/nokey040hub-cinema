@@ -1,7 +1,9 @@
-# THE LAST EMBER — production scaffold
+# THE LAST EMBER
 
-Target: 60-second, 9:16 original cinematic short. **Not complete; no final video exists.**
+60-second vertical short, **simplified CPU stills edit**. All 19 AI-generated stills and the 25-shot storyboard are here. The edit uses subtle crop movement, synthetic original score and espeak-ng narration. It **does not** implement the full depth, upscale, cinematic VFX, advanced audio chain or word captions in the creative brief. AI image-model licensing is unknown; see `CREDITS.md`.
 
-`storyboard.json` contains the 25 requested shots and 8 voice cues. `assets/stills/` contains the stills generated so far. Run `python src/qa.py` for a strict preflight. The Actions workflow is intentionally a preflight **not a render or release workflow**: it fails when any of the 19 required original stills is missing. This prevents a misleading release of a silent or incomplete movie.
+## Reproduce
 
-Remaining steps: generate and visually inspect missing ST09–ST10 and ST12–ST19; establish licensing of AI stills; implement and verify audio, animation, encode, loudness and visual QA before enabling an Actions render/release job. To edit voice or timings, change `storyboard.json`; re-run preflight after changes.
+On Ubuntu: `sudo apt-get install ffmpeg espeak-ng`, then `python -m pip install numpy Pillow`, `python src/qa.py`, `python src/audio.py`, `python src/render.py`, `python src/report.py`. Output: `outputs/final_short.mp4`, `qa/report.md`.
+
+Edit timings or voice text in `storyboard.json`; edit titles in `src/render.py`. Manual GitHub Actions dispatch is configured in `.github/workflows/render.yml`, but GitHub may require the workflow file on the default branch before dispatch is available. A pull request to main also triggers a render as a downloadable Actions artifact; only a manual workflow dispatch publishes a Release. Artifacts are not published when QA fails.

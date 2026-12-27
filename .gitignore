@@ -4,3 +4,4 @@ outputs/
 models/
 *.mp4
 *.wav
+.venv/
