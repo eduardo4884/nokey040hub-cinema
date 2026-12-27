@@ -6,4 +6,4 @@
 
 On Ubuntu: `sudo apt-get install ffmpeg espeak-ng`, then `python -m pip install numpy Pillow`, `python src/qa.py`, `python src/audio.py`, `python src/render.py`, `python src/report.py`. Output: `outputs/final_short.mp4`, `qa/report.md`.
 
-Edit timings or voice text in `storyboard.json`; edit titles in `src/render.py`. Manual GitHub Actions dispatch is configured in `.github/workflows/render.yml`, but GitHub may require the workflow file on the default branch before dispatch is available. A pull request to main also triggers a render as a downloadable Actions artifact; only a manual workflow dispatch publishes a Release. Artifacts are not published when QA fails.
+Edit timings or voice text in `storyboard.json`; edit titles in `src/render.py`. Manual GitHub Actions dispatch is configured in `.github/workflows/render.yml`, but GitHub may require the workflow file on the default branch before dispatch is available. A pull request to main also triggers a render and, for same-repository PRs only, attempts to publish a Release after the limited automated media probe passes. Artifacts and releases are not published when QA fails.

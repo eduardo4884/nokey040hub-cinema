@@ -23,7 +23,9 @@ jobs:
       - name: Render and mux
         run: python src/render.py
       - name: Inspect output
-        run: python src/report.py
+        run: |
+          python src/report.py
+          cat qa/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -33,8 +35,9 @@ jobs:
             qa/report.md
             assets/stills/contact_sheet.jpg
           if-no-files-found: warn
-      - name: Publish release on manual run only
-        if: github.event_name == 'workflow_dispatch'
+      - name: Publish verified simplified edit as release
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create last-ember-${{ github.run_number }} outputs/final_short.mp4 qa/report.md assets/stills/contact_sheet.jpg --title 'THE LAST EMBER (simplified edit)' --notes 'Original stills, CPU Ken Burns edit, synthesized score and espeak-ng speech. Not a full VFX/depth/Kokoro implementation.' --target '${{ github.sha }}'
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: gh release create last-ember-${{ github.run_number }} outputs/final_short.mp4 qa/report.md assets/stills/contact_sheet.jpg --title 'THE LAST EMBER (simplified edit)' --notes 'Original stills; CPU crop-movement edit, synthesized score and espeak-ng speech. Not a full VFX/depth/Kokoro implementation. AI image-generator license unverified; rights review required before commercial use.' --target "$TARGET_SHA"
