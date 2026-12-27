@@ -1,0 +1,63 @@
+name: Render THE LAST EMBER
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install CPU render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          python -m pip install numpy Pillow
+      - name: Preflight
+        run: python src/qa.py
+      - name: Make original score and narration
+        run: python src/audio.py
+      - name: Render and mux
+        run: python src/render.py
+      - name: Inspect output
+        run: |
+          python src/report.py
+          cat qa/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Expose rendered bytes through GitHub API for Drive transfer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64, json, os, urllib.request
+          from pathlib import Path
+          data = base64.b64encode(Path('outputs/final_short.mp4').read_bytes()).decode('ascii')
+          url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/blobs'
+          body = json.dumps({'content': data, 'encoding': 'base64'}).encode()
+          req = urllib.request.Request(url, data=body, headers={'Authorization':'Bearer ' + os.environ['GH_TOKEN'], 'Accept':'application/vnd.github+json','Content-Type':'application/json'}, method='POST')
+          with urllib.request.urlopen(req, timeout=180) as response:
+              sha = json.load(response)['sha']
+          print('VIDEO_BLOB_SHA=' + sha)
+          tag_url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/refs'
+          payload = json.dumps({'ref': 'refs/tags/drive-transfer-' + sha, 'sha': os.environ['GITHUB_SHA']}).encode()
+          note = urllib.request.Request(tag_url, data=payload, headers={'Authorization':'Bearer ' + os.environ['GH_TOKEN'], 'Accept':'application/vnd.github+json','Content-Type':'application/json'}, method='POST')
+          with urllib.request.urlopen(note, timeout=30): pass
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: last-ember-output
+          path: |
+            outputs/final_short.mp4
+            qa/report.md
+            assets/stills/contact_sheet.jpg
+          if-no-files-found: warn
+      - name: Publish verified simplified edit as release
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: gh release create last-ember-${{ github.run_number }} outputs/final_short.mp4 qa/report.md assets/stills/contact_sheet.jpg --title 'THE LAST EMBER (simplified edit)' --notes 'Original stills; CPU crop-movement edit, synthesized score and espeak-ng speech. Not a full VFX/depth/Kokoro implementation. AI image-generator license unverified; rights review required before commercial use.' --target "$TARGET_SHA"

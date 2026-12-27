@@ -1,0 +1,7 @@
+__pycache__/
+.cache/
+outputs/
+models/
+*.mp4
+*.wav
+.venv/
