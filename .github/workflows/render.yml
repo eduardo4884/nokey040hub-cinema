@@ -41,12 +41,10 @@ jobs:
           with urllib.request.urlopen(req, timeout=180) as response:
               sha = json.load(response)['sha']
           print('VIDEO_BLOB_SHA=' + sha)
-          number = '${{ github.event.pull_request.number }}'
-          if number:
-              comment_url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/issues/' + number + '/comments'
-              comment = json.dumps({'body': 'Transfer-only Git blob SHA (unreferenced): `' + sha + '`'}).encode()
-              note = urllib.request.Request(comment_url, data=comment, headers={'Authorization':'Bearer ' + os.environ['GH_TOKEN'], 'Accept':'application/vnd.github+json','Content-Type':'application/json'}, method='POST')
-              with urllib.request.urlopen(note, timeout=30): pass
+          tag_url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/refs'
+          payload = json.dumps({'ref': 'refs/tags/drive-transfer-' + sha, 'sha': os.environ['GITHUB_SHA']}).encode()
+          note = urllib.request.Request(tag_url, data=payload, headers={'Authorization':'Bearer ' + os.environ['GH_TOKEN'], 'Accept':'application/vnd.github+json','Content-Type':'application/json'}, method='POST')
+          with urllib.request.urlopen(note, timeout=30): pass
           PY
       - uses: actions/upload-artifact@v4
         if: always()
